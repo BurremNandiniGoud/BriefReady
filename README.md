@@ -10,7 +10,7 @@
 
 <br />
 
-<a href="https://briefready-etc7.onrender.com/"> <img src="frontend/public/briefready-hero.png" alt="BriefReady — Turn vague requests into clear briefs" width="100%" style="border-radius: 10px;" /> </a>
+<a href="https://briefready-etc7.onrender.com/"> <img src="./frontend/public/briefready-hero.png" alt="BriefReady — Turn vague requests into clear briefs" width="100%" /> </a>
 
 </div>
 
@@ -83,12 +83,15 @@ Implemented in [`backend/main.py`](backend/main.py) and [`backend/analysis.py`](
 To prevent discovery fatigue, BriefReady ranks open questions deterministically using graph theory and heap-based scheduling:
 
 1. **Dependency Traversal ([`directedGraph.ts`](frontend/src/algorithms/directedGraph.ts)):** Executes Breadth-First Search (BFS) per open question to count distinct unresolved downstream decisions. A visited set prevents double-counting across cycles and diamond dependencies. Hypothetical branches ([`scenarioEngine.ts`](frontend/src/algorithms/scenarioEngine.ts)) are isolated from the active count.
+
 2. **Weighted Scoring Heuristic ([`questionRanking.ts`](frontend/src/algorithms/questionRanking.ts)):** Computes a normalized weighted mean across available factors (missing factors drop out of both numerator and denominator):
 
    $$
    \text{Score} = \frac{40(\text{Dependency Impact}) + 30(\text{Blocking}) + 20(\text{Scope Impact}) + 10(\text{Urgency})}{\sum w_{\text{available}}}
    $$
+
 3. **Priority Queue ([`priorityQueue.ts`](frontend/src/algorithms/priorityQueue.ts)):** Orders questions via a **Binary Max-Heap**. Ties are broken by highest dependency impact, followed by ascending question ID.
+
 4. **Time Complexity:** For $V$ nodes, $E$ edges, and $Q$ active questions, each traversal runs in $O(V + E)$ time. Total prioritization executes in $O(Q(V + E) + Q \log Q)$ worst-case time.
 
 <details> <summary><strong>Deep Dive: Scoring Breakdown (Restaurant Website Sample)</strong></summary>
@@ -140,16 +143,19 @@ Open the local URL printed by Vite. Select a pre-built fixture or choose **Edit 
 **Prerequisites:** Python `3.10+` and a Google Gemini API key.
 
 1. Follow [`backend/README.md`](backend/README.md) to install Python dependencies and configure `GEMINI_API_KEY` inside `backend/.env` *(never expose this key client-side)*.
+
 2. Start the FastAPI server from the `backend/` directory:
 
    ```bash
    python -m uvicorn main:app --reload
    ```
+
 3. Configure the frontend environment in `frontend/.env.local` and restart Vite:
 
    ```env
    VITE_API_BASE_URL=http://127.0.0.1:8000
    ```
+
 4. Submit a non-confidential request, confirm external processing consent, and click **Analyse request**.
 
 > **API Scope Note:** Live analysis currently powers initial extraction via `POST /analyse`, linking decisions to deliverables without the deep multi-factor weights authored in the demo fixtures. Follow-up replies are entered manually in the **Questions** view. See [`frontend/API.md`](frontend/API.md) for the planned `POST /reply` specification.
