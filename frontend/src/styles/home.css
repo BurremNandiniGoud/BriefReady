@@ -1,0 +1,118 @@
+/* Keep navigation reachable on long reviews, including phone layouts. */
+.brief-header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  background: #0b1121;
+}
+#root {
+  --brief-header-height: 73px;
+}
+.brief-header + .workspace .review nav {
+  top: var(--brief-header-height);
+}
+.brief-header + .workspace .review {
+  scroll-margin-top: var(--brief-header-height);
+}
+.brief-header + .workspace :is(.requirement, article[id]) {
+  scroll-margin-top: calc(var(--brief-header-height) + 106px);
+}
+@media (min-width: 901px) {
+  .brief-header + .workspace aside {
+    top: calc(var(--brief-header-height) + 18px);
+    max-height: calc(100dvh - var(--brief-header-height) - 32px);
+  }
+}
+button.brand,
+button.brand:hover:enabled {
+  background: transparent;
+  padding: 0;
+  border: none;
+  color: var(--text);
+  flex-shrink: 0;
+}
+button.brand:hover:enabled {
+  color: #ded4ff;
+}
+.header-actions .back-home {
+  color: #e3d9ff;
+  border-color: #604b96;
+  background: #2a214a;
+}
+.header-actions .back-home:hover:enabled {
+  background: #3e306c;
+  border-color: var(--violet);
+}
+.header-actions .back-home span {
+  display: inline;
+}
+.resume-panel,
+.resume-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.resume-panel {
+  justify-content: space-between;
+  padding: 15px 20px;
+  margin-bottom: 18px;
+  border: 1px solid #46416d;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #211c40, #111d32);
+}
+.resume-info > svg {
+  color: #bea5ff;
+  width: 22px;
+  height: 22px;
+}
+.resume-info h2 {
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.resume-info p {
+  font-size: 13px;
+}
+.resume-panel button {
+  flex-shrink: 0;
+  color: #e6ddff;
+  border-color: #7659b8;
+  background: #382964;
+}
+.resume-panel button:hover:enabled {
+  background: #4c3983;
+}
+@media (max-width: 800px) {
+  #root {
+    --brief-header-height: 65px;
+  }
+}
+@media (max-width: 760px) {
+  .brief-header .header-actions button:not(.back-home) span {
+    display: none;
+  }
+  .brief-header .header-actions button.back-home {
+    width: auto;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 560px) {
+  .resume-panel {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 14px;
+    gap: 12px;
+  }
+  .resume-panel button {
+    min-height: 42px;
+  }
+  .resume-info {
+    gap: 10px;
+  }
+}
+@media (max-width: 411px) {
+  .brief-header .brand span {
+    display: none;
+  }
+}
