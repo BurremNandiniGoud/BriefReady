@@ -27,7 +27,7 @@ try {
   })
   const response = await page.goto(url, { waitUntil: 'domcontentloaded' })
   console.log('Anonymous page', response?.status(), await page.title())
-  const restaurant = page.getByRole('button', { name: 'Restaurant website' })
+  const restaurant = page.getByRole('button', { name: 'Restaurant website', exact: true })
   if (!(await restaurant.isVisible())) {
     try {
       await restaurant.waitFor({ timeout: 20000 })

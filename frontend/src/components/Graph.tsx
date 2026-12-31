@@ -6,7 +6,9 @@ import { graphFor } from '../algorithms/directedGraph'
 import { preview } from '../algorithms/scenarioEngine'
 import { percent, readiness } from '../algorithms/readinessScore'
 import { label, type Scenario } from '../services/contract'
-import { textOf, referenceText } from '../features/document'
+import { useReview } from '../features/evidence'
+import { QuoteDetails } from './Evidence'
+import { textOf } from '../features/document'
 
 function Scenarios({
   options,
@@ -17,7 +19,7 @@ function Scenarios({
   choice?: string
   pick: (s?: string) => void
 }) {
-  const data = useWorkspace((s) => s.data)!
+  const data = useReview()!
   if (!options.length) return null
   return (
     <section className="panel stack">
@@ -43,7 +45,7 @@ function Scenarios({
           return (
             <div key={n.id} className={'option ' + (choice === n.id ? 'chosen' : '')}>
               <h3>{n.title}</h3>
-              <p className="violet">
+              <p className="accent">
                 Readiness {percent(readiness(data.nodes).score)} → {percent(result.readiness.score)}
               </p>
               <p className="mt-2">Affected decisions</p>
@@ -71,7 +73,8 @@ function Scenarios({
   )
 }
 export default function Graph() {
-  const { data, edits, selected, select } = useWorkspace()
+  const { edits, selected, select } = useWorkspace()
+  const data = useReview()
   const graph = useMemo(() => graphFor(data!), [data])
   const all = [...graph.nodes.values()]
   const options = all.filter((n): n is Scenario => n.type === 'scenario')
@@ -81,7 +84,13 @@ export default function Graph() {
   const [whole, setWhole] = useState(false)
   const focus =
     graph.nodes.get(selected ?? '') ?? graph.nodes.get(options[0]?.decisionId ?? '') ?? all[0]
-  if (!focus) return <div className="panel">No dependency nodes to show.</div>
+  if (!focus)
+    return (
+      <div className="panel empty">
+        <Network size={36} aria-hidden="true" />
+        No dependency nodes to show. Open a sample to explore connected decisions.
+      </div>
+    )
   const visible = all.filter(
     (n) =>
       !choice ||
@@ -121,14 +130,14 @@ export default function Graph() {
         </div>
         <div className="row">
           <select
-            className="grow min-w-0 max-w-full"
+            className="node-picker"
             aria-label="Inspect node"
             value={focus.id}
             onChange={(e) => select(e.target.value)}
           >
             {visible.map((n) => (
               <option key={n.id} value={n.id}>
-                {n.title}
+                {textOf(n, edits) || n.title}
               </option>
             ))}
           </select>
@@ -160,8 +169,8 @@ export default function Graph() {
           <>
             <GraphCanvas graph={graph} ids={ids} focusId={focus.id} select={select} />
             <div className="row small muted">
-              <span className="cyan">⟶ Dependency</span>
-              <span className="violet">⇢ Possible scope</span>
+              <span className="legend">Dependency</span>
+              <span className="legend hypothetical">Possible scope</span>
               <span className="confirmed">Confirmed</span>
               <span className="unclear">Unclear</span>
               <span className="missing">Missing</span>
@@ -174,9 +183,7 @@ export default function Graph() {
             <span className="badge">{label(focus)}</span>
           </div>
           {focus.description && <p>{focus.description}</p>}
-          <p className="small">
-            {focus.sources?.map(referenceText).join(' · ') || 'Source unavailable'}
-          </p>
+          <QuoteDetails item={focus} />
           <div>
             Direct dependencies{' '}
             {links(graph.direct(focus.id)).length ? links(graph.direct(focus.id)) : '· None'}

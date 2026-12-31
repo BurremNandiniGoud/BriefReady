@@ -10,6 +10,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useStore,
   useViewport,
   type Node,
   type NodeProps,
@@ -153,7 +154,26 @@ type CanvasProps = NetworkProps & {
   select: (id: string) => void
   bounds?: { width: number; height: number }
 }
+const inlineFit = { padding: { top: '20px', bottom: '92px', x: '18px' }, maxZoom: 1.15 } as const
 const fitOptions = { padding: 0.075, minZoom: 0.01, maxZoom: 1.28 }
+
+// React Flow fits on mount. Fit again only when the visible canvas changes size,
+// keeping manual zoom and pan through edits and full-screen round trips.
+function ResizeToFit() {
+  const { fitView } = useReactFlow()
+  const width = useStore((state) => state.width)
+  const height = useStore((state) => state.height)
+  const lastSize = useRef<{ width: number; height: number }>(undefined)
+  useEffect(() => {
+    if (!width || !height) return
+    const previous = lastSize.current
+    lastSize.current = { width, height }
+    if (previous && (previous.width !== width || previous.height !== height)) {
+      void fitView(inlineFit)
+    }
+  }, [width, height, fitView])
+  return null
+}
 
 export function GraphCanvas({ graph, ids, focusId, select, bounds }: CanvasProps) {
   const edits = useWorkspace((s) => s.edits)
@@ -187,10 +207,10 @@ export function GraphCanvas({ graph, ids, focusId, select, bounds }: CanvasProps
     .filter((e) => ids.has(e.from) && ids.has(e.to))
     .map((e) => {
       const color = e.hypothetical
-        ? '#b598ff'
+        ? 'var(--muted)'
         : downstream.has(e.to) || upstream.has(e.from)
-          ? '#49ddef'
-          : '#7181a9'
+          ? 'var(--wine)'
+          : 'var(--edge)'
       return {
         id: JSON.stringify([e.from, e.to]),
         source: e.from,
@@ -213,38 +233,35 @@ export function GraphCanvas({ graph, ids, focusId, select, bounds }: CanvasProps
         edges={edges}
         nodeTypes={types}
         fitView
-        fitViewOptions={expanded ? fitOptions : { padding: 0.12, maxZoom: 1.15 }}
+        fitViewOptions={expanded ? fitOptions : inlineFit}
         minZoom={expanded ? 0.01 : 0.08}
         maxZoom={2.5}
-        colorMode="dark"
+        colorMode="light"
         nodesDraggable={false}
         nodesConnectable={false}
         deleteKeyCode={null}
         onNodeClick={(_, node) => select(node.id)}
-        onKeyDown={
-          expanded
-            ? (event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return
-                const id = (event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')
-                  ?.dataset.id
-                if (id && ids.has(id)) {
-                  event.preventDefault()
-                  select(id)
-                }
-              }
-            : undefined
-        }
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          const id = (event.target as HTMLElement).closest<HTMLElement>('.react-flow__node')
+            ?.dataset.id
+          if (id && ids.has(id)) {
+            event.preventDefault()
+            select(id)
+          }
+        }}
       >
-        <Background id={expanded ? 'expanded' : 'inline'} gap={18} color="#384466" />
+        <Background id={expanded ? 'expanded' : 'inline'} gap={18} color="var(--edge)" />
         {!expanded && (
           <>
-            <Controls showInteractive={false} />
+            <ResizeToFit />
+            <Controls orientation="horizontal" fitViewOptions={inlineFit} showInteractive={false} />
             <MiniMap
               pannable
               zoomable
-              bgColor="#131d34"
-              maskColor="#485b8666"
-              nodeColor={(n) => (n.id === focusId ? '#57dcef' : '#9384d9')}
+              bgColor="var(--paper)"
+              maskColor="#681f3c17"
+              nodeColor={(n) => (n.id === focusId ? 'var(--bordeaux)' : 'var(--edge)')}
               style={{ width: 105, height: 68 }}
             />
           </>
@@ -254,17 +271,30 @@ export function GraphCanvas({ graph, ids, focusId, select, bounds }: CanvasProps
   )
 }
 
+function cameraTiming() {
+  return { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180 }
+}
 function CameraControls() {
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   const { zoom } = useViewport()
   return (
     <div className="br-camera">
       <div className="br-zoom">
-        <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => void zoomOut()}>
+        <button
+          type="button"
+          title="Zoom out"
+          aria-label="Zoom out"
+          onClick={() => void zoomOut(cameraTiming())}
+        >
           <Minus />
         </button>
         <span>{Math.round(zoom * 100)}%</span>
-        <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => void zoomIn()}>
+        <button
+          type="button"
+          title="Zoom in"
+          aria-label="Zoom in"
+          onClick={() => void zoomIn(cameraTiming())}
+        >
           <Plus />
         </button>
       </div>
@@ -272,7 +302,7 @@ function CameraControls() {
         type="button"
         aria-label="Fit all"
         title="Fit all items in view"
-        onClick={() => void fitView(fitOptions)}
+        onClick={() => void fitView({ ...fitOptions, ...cameraTiming() })}
       >
         <Scan />
         <span>Fit all</span>

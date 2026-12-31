@@ -31,9 +31,33 @@ async function fits(page: Page) {
 }
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Restaurant website' }).click()
+  await page.getByRole('button', { name: 'Restaurant website', exact: true }).click()
   await button(page, 'Dependency graph').click()
   await expect(page.locator('.react-flow__node').first()).toBeVisible()
+})
+
+test('the inline graph refits when rotating or resizing the workspace', async ({ page }) => {
+  await button(page, 'Show full graph').click()
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect
+      .poll(() =>
+        page.locator('.canvas').evaluate((canvas) => {
+          const box = canvas.getBoundingClientRect()
+          const nodes = Array.from(canvas.querySelectorAll('.react-flow__node'), (node) =>
+            node.getBoundingClientRect(),
+          )
+          const left = Math.min(...nodes.map((n) => n.left))
+          const right = Math.max(...nodes.map((n) => n.right))
+          return (
+            left >= box.left &&
+            right <= box.right &&
+            Math.abs((left + right) / 2 - (box.left + box.right) / 2) < 2
+          )
+        }),
+      )
+      .toBe(true)
+  }
 })
 
 test('expanded graph fits all items and closes to the exact same view', async ({ page }) => {

@@ -3,23 +3,29 @@ import {
   ChevronDown,
   CircleCheck,
   CircleHelp,
-  CircleMinus,
+  CirclePlus,
+  Ban,
+  TriangleAlert,
+  FileQuestion,
   GitFork,
   Pencil,
   MessageCircleQuestion,
 } from 'lucide-react'
 import { useWorkspace } from '../store/workspace'
 import { readiness, band, percent } from '../algorithms/readinessScore'
-import { active, isItem, type Item } from '../services/contract'
-import { referenceText, textOf } from '../features/document'
+import { active, isItem, type DependencyNode } from '../services/contract'
+import { QuoteDetails } from './Evidence'
+import { useReview } from '../features/evidence'
+import { textOf } from '../features/document'
 import { rank } from '../algorithms/questionRanking'
 
 export function Readiness() {
-  const { data, previous } = useWorkspace()
+  const { previous } = useWorkspace()
+  const data = useReview()
   const { score, total, confirmed, outstanding } = readiness(data!.nodes)
   const delta = previous != null && score != null ? Math.round(score - previous) : null
   return (
-    <section className="panel readiness">
+    <section className="panel readiness" aria-live="polite">
       <div
         className="ring"
         style={{
@@ -30,11 +36,11 @@ export function Readiness() {
                 ? 'var(--confirmed)'
                 : score < 40
                   ? 'var(--missing)'
-                  : 'var(--unclear)',
+                  : 'var(--accent)',
         }}
       >
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="43" stroke="#2a3550" />
+          <circle cx="50" cy="50" r="43" stroke="var(--line)" />
           <circle
             cx="50"
             cy="50"
@@ -48,11 +54,14 @@ export function Readiness() {
         </svg>
         <strong>{percent(score)}</strong>
       </div>
-      <div>
-        <h2>Brief readiness</h2>
-        <div className="mt-1">{band(score)}</div>
+      <div className="readiness-summary">
+        <div className="row">
+          <h2>Brief readiness</h2>
+          <span className="badge accent">{band(score)}</span>
+        </div>
         <p className="mt-1">
-          {confirmed} of {total} decisions confirmed · {outstanding} outstanding
+          {confirmed} of {total} {total === 1 ? 'decision' : 'decisions'} confirmed · {outstanding}{' '}
+          outstanding
         </p>
         {previous !== undefined && (
           <p className="cyan">
@@ -70,14 +79,27 @@ export function Readiness() {
   )
 }
 
-function RequirementRow({ n }: { n: Item }) {
+function RequirementRow({ n }: { n: DependencyNode }) {
+  const status = isItem(n)
+    ? n.status
+    : n.type === 'conflict'
+      ? 'conflict'
+      : n.type === 'exclusion'
+        ? 'excluded'
+        : 'unsupported'
   const { data, selected, select, edit, edits, manualIds } = useWorkspace()
   const [editing, setEditing] = useState(false)
   const selectedHere = selected === n.id
   const text = textOf(n, edits)
   const related = selectedHere ? rank(data!).filter((q) => q.decisionId === n.id) : []
-  const Icon =
-    n.status === 'confirmed' ? CircleCheck : n.status === 'unclear' ? CircleHelp : CircleMinus
+  const Icon = {
+    confirmed: CircleCheck,
+    unclear: CircleHelp,
+    missing: CirclePlus,
+    conflict: TriangleAlert,
+    excluded: Ban,
+    unsupported: FileQuestion,
+  }[status]
   return (
     <div id={'item-' + n.id} className={'requirement ' + (selectedHere ? 'chosen' : '')}>
       <div className="flex items-center">
@@ -89,19 +111,21 @@ function RequirementRow({ n }: { n: Item }) {
             select(selectedHere ? undefined : n.id)
           }}
         >
-          <Icon className={n.status} />
+          <Icon className={status} />
           <span>
             {text || 'To be confirmed'}
             {Object.hasOwn(edits.text, n.id) ? (
-              <small className="violet block">User-modified</small>
+              <small className="accent block">User-modified</small>
             ) : manualIds.includes(n.id) ? (
-              <small className="violet block">Manual answer</small>
+              <small className="accent block">Manual answer</small>
             ) : null}
             {edits.removed.includes(n.id) && (
               <small className="muted block">Removed from brief</small>
             )}
           </span>
-          <span className={'badge ml-auto ' + n.status}>{n.status}</span>
+          <span className={'badge ml-auto ' + status}>
+            {status === 'unsupported' ? 'Needs review' : status}
+          </span>
           <ChevronDown className={selectedHere ? 'rotate-180' : ''} />
         </button>
         <button
@@ -111,6 +135,12 @@ function RequirementRow({ n }: { n: Item }) {
           onClick={() => {
             select(n.id)
             setEditing(true)
+            requestAnimationFrame(() =>
+              document
+                .getElementById('item-' + n.id)
+                ?.querySelector('textarea')
+                ?.focus(),
+            )
           }}
         >
           <Pencil size={15} />
@@ -125,7 +155,18 @@ function RequirementRow({ n }: { n: Item }) {
                 value={text}
                 onChange={(e) => edit({ text: { ...edits.text, [n.id]: e.target.value } })}
               />
-              <button onClick={() => setEditing(false)}>Done</button>
+              <button
+                className="primary"
+                onClick={() => {
+                  setEditing(false)
+                  document
+                    .getElementById('item-' + n.id)
+                    ?.querySelector('button')
+                    ?.focus()
+                }}
+              >
+                Done
+              </button>
               <small className="muted">
                 Editing wording leaves the original decision status intact.
               </small>
@@ -133,15 +174,7 @@ function RequirementRow({ n }: { n: Item }) {
           )}
           {n.description && <p>{n.description}</p>}
           {Object.hasOwn(edits.text, n.id) && <p>Original wording · {n.title}</p>}
-          {n.sources?.length ? (
-            n.sources.map((s, i) => (
-              <p className="cyan" key={i}>
-                {referenceText(s)}
-              </p>
-            ))
-          ) : (
-            <p>Source unavailable</p>
-          )}
+          <QuoteDetails item={n} />
           {related.map((q) => (
             <button key={q.id} onClick={() => select(q.id, 'Questions')}>
               <MessageCircleQuestion />
@@ -161,17 +194,22 @@ function RequirementRow({ n }: { n: Item }) {
 }
 
 export function Requirements() {
-  const { data, tab } = useWorkspace()
+  const { tab } = useWorkspace()
+  const data = useReview()
   const items = data!.nodes.filter(isItem).filter(active)
   const review = data!.nodes.filter(
     (n) => n.applicable !== false && !n.scenarioId && !active(n) && n.type !== 'scenario',
   )
   return (
     <>
-      <section className="panel">
+      <section className="panel requirements">
         <div className="row justify-between mb-3">
           <h2>Requirements</h2>
-          {tab === 'Requirements' && <span className="muted small">{items.length} items</span>}
+          <span className="muted small">
+            {tab === 'Requirements'
+              ? items.length + (items.length === 1 ? ' item' : ' items')
+              : 'Select an item to see its source'}
+          </span>
         </div>
         {(['confirmed', 'unclear', 'missing'] as const).map((status) => {
           const rows = items.filter((n) => n.status === status)
@@ -197,20 +235,14 @@ export function Requirements() {
           !!group.length && (
             <section key={heading} className="panel">
               <h2>{heading}</h2>
+              {i === 2 && (
+                <p className="small mb-3">
+                  These suggestions stay out of the brief until you review them. Add any approved
+                  wording in the editor.
+                </p>
+              )}
               {group.map((n) => (
-                <div className="record" key={n.id}>
-                  {n.title}
-                  <p>{n.description}</p>
-                  {n.sources?.length ? (
-                    n.sources.map((s, i) => (
-                      <p className="small" key={i}>
-                        {referenceText(s)}
-                      </p>
-                    ))
-                  ) : (
-                    <p>Source unavailable</p>
-                  )}
-                </div>
+                <RequirementRow key={n.id} n={n} />
               ))}
             </section>
           )

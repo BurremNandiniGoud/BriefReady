@@ -67,7 +67,7 @@ function Items({ block }: { block: Block }) {
               placeholder="Enter an item…"
               onChange={(e) => edit({ text: { ...edits.text, [l.id]: e.target.value } })}
             />
-            {l.origin && <small className="violet">{l.origin}</small>}
+            {l.origin && <small className="accent">{l.origin}</small>}
           </div>
           <div className="row gap-0">
             <button
@@ -133,10 +133,20 @@ function Section({ block }: { block: Block }) {
         >
           <ChevronDown className={open ? '' : '-rotate-90'} />
         </button>
-        <input
+        <textarea
+          rows={1}
+          className="section-heading"
           aria-label={'Heading for ' + sections[block.id]}
           value={block.title}
-          onChange={(e) => edit({ names: { ...edits.names, [block.id]: e.target.value } })}
+          onChange={(e) =>
+            edit({ names: { ...edits.names, [block.id]: e.target.value.replace(/\n+/g, ' ') } })
+          }
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              e.currentTarget.blur()
+            }
+          }}
           placeholder={sections[block.id]}
         />
         <span className="small muted">{block.lines.length}</span>
@@ -184,7 +194,7 @@ export function Editor({ doc }: { doc: DocumentModel }) {
           {preview ? 'Continue editing' : 'Preview'}
         </button>
       </div>
-      <div className="row">
+      <div className="row editor-tools">
         <button title="Undo" aria-label="Undo" disabled={!past.length} onClick={undo}>
           <Undo2 />
         </button>

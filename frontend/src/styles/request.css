@@ -1,0 +1,203 @@
+.entry {
+  background: var(--paper);
+}
+@media (min-width: 901px) {
+  .entry .request-grid {
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    gap: 8%;
+  }
+  .request-grid .intro {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .request-grid .composer {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+.intro > p {
+  font-size: 1.125rem;
+  max-width: 39ch;
+  margin-block: 20px 36px;
+}
+.examples {
+  max-width: 400px;
+}
+.examples h3 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+.examples p {
+  font-size: 14px;
+  margin-top: 10px;
+}
+.samples {
+  display: grid;
+  gap: 8px;
+}
+.sample-option {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sample-option > button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  border-color: var(--line);
+  font-size: 16px;
+  padding: 12px 16px;
+  gap: 14px;
+  min-height: 52px;
+}
+.sample-option > button:first-child:hover:enabled {
+  background: var(--porcelain);
+  border-color: var(--accent);
+}
+.sample-option .quiet {
+  min-width: 44px;
+  min-height: 44px;
+}
+.sample-option .quiet:hover:enabled {
+  background: var(--rose);
+}
+.composer {
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(20px, 2.35vw, 40px);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+  scroll-margin-top: 16px;
+}
+.composer label[for='client'] {
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--deep);
+}
+.writing {
+  position: relative;
+  margin-block: 18px;
+}
+.writing textarea {
+  border-radius: 10px;
+  line-height: 1.65;
+  padding: 18px;
+  min-height: 216px;
+  max-height: 60dvh;
+  font-size: 17px;
+}
+#character-count {
+  display: block;
+  margin-top: 6px;
+  text-align: right;
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+#character-count.missing {
+  color: var(--conflict);
+}
+.action-line {
+  display: grid;
+  gap: 18px;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.form-actions button {
+  flex: 1 1 13rem;
+  min-height: 50px;
+}
+.action-line label {
+  font-weight: 560;
+  font-size: 15px;
+  cursor: pointer;
+}
+.action-line p {
+  margin-top: 6px;
+}
+.action-line svg {
+  margin-top: 2px;
+}
+.analyse {
+  font-size: 16px;
+  min-height: 50px;
+  flex-direction: row-reverse;
+  gap: 14px;
+  padding: 12px 20px;
+}
+.offline p {
+  margin: 0;
+  font-size: 15px;
+}
+.resume-panel,
+.resume-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.resume-panel {
+  padding: 20px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin-bottom: 44px;
+  background: var(--porcelain);
+  flex-wrap: wrap;
+}
+.resume-info {
+  min-width: 0;
+  flex: 1 1 20rem;
+  justify-content: flex-start;
+}
+.resume-info p {
+  font-size: 14px;
+}
+.resume-panel button {
+  flex: none;
+}
+@media (max-width: 900px) {
+  .entry .request-grid,
+  .entry .resume-panel {
+    width: 100%;
+    max-width: 680px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 720px) {
+  .composer {
+    padding: 16px;
+  }
+  .composer .tools {
+    gap: 0;
+  }
+  .composer .tools button {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .composer .tools svg {
+    display: none;
+  }
+  .composer .tools .divider {
+    margin-inline: 3px;
+  }
+  .composer label[for='client'] {
+    font-size: 1rem;
+  }
+  .sample-option > button:first-child {
+    font-size: 15px;
+    padding: 10px;
+    gap: 8px;
+  }
+  .writing textarea {
+    padding: 12px;
+    font-size: 16px;
+  }
+  .composer .action-line label {
+    font-size: 14px;
+  }
+  .resume-panel {
+    margin-bottom: 20px;
+  }
+}

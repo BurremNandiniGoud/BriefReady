@@ -1,11 +1,11 @@
 .br-graph-actions .br-open-graph {
-  background: #302550;
-  border-color: #6a559f;
-  color: #e1d6ff;
+  background: var(--tint);
+  border-color: var(--edge);
+  color: var(--deep);
 }
 .br-graph-actions .br-open-graph:hover:enabled {
-  background: #443576;
-  border-color: var(--violet);
+  background: var(--paper);
+  border-color: var(--accent);
 }
 .br-graph-window {
   position: fixed;
@@ -39,7 +39,7 @@
   gap: 16px;
   min-width: 0;
   padding: 14px clamp(12px, 2vw, 32px);
-  background: #10192d;
+  background: white;
 }
 .br-graph-top {
   border-bottom: 1px solid var(--line);
@@ -49,7 +49,7 @@
   min-height: 38px;
 }
 .br-graph-top h2 {
-  border-left: 1px solid #34405a;
+  border-left: 1px solid var(--line);
   padding-left: 16px;
   line-height: 1.5;
 }
@@ -60,12 +60,12 @@
   white-space: nowrap;
 }
 .br-graph-top .br-return {
-  border-color: #6b55a7;
-  color: #e8deff;
-  background: #302550;
+  border-color: var(--edge);
+  color: var(--deep);
+  background: var(--tint);
 }
 .br-graph-top .br-return:hover:enabled {
-  background: #443576;
+  background: var(--paper);
 }
 .br-camera,
 .br-zoom,
@@ -79,15 +79,16 @@
 }
 .br-zoom {
   gap: 0;
-  border: 1px solid #34405a;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #0c1426;
+  background: var(--field);
 }
 .br-zoom span {
   width: 49px;
   text-align: center;
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-family:var(--mono);
+  font-variant-numeric:tabular-nums;
 }
 .br-zoom button {
   background: transparent;
@@ -109,24 +110,24 @@
 .br-graph-stage .scope {
   font-size: 14px;
   padding: 10px 14px;
-  background: #15223b;
-  border-color: #435575;
-  box-shadow: 0 5px 16px #03081950;
+  background: white;
+  border-color: var(--edge);
+  box-shadow: 0 5px 16px #35101e12;
 }
 .br-graph-stage .scope strong {
   line-height: 1.3;
   -webkit-line-clamp: 3;
 }
 .br-graph-stage .focus-node {
-  background: #103349;
-  border-color: #56e5f8;
-  box-shadow: 0 0 0 4px #5bdef316;
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px #681f3c20;
 }
 .br-graph-stage .related-node {
-  border-color: #9d87ff;
+  border-color: var(--wine);
 }
 .br-graph-stage .scope:hover {
-  border-color: #af9bfb;
+  border-color: var(--accent);
 }
 .br-graph-stage .scope > div:not(.react-flow__handle) {
   font-size: 12px;
@@ -144,17 +145,17 @@
 }
 .br-graph-stage .scope .deliverable,
 .br-graph-current .deliverable {
-  color: #c2aeff;
+  color: var(--deep);
 }
 .br-graph-stage .scope .exclusion,
 .br-graph-current .exclusion {
-  color: #b2c3db;
+  color: var(--muted);
 }
 .br-graph-stage .react-flow__handle {
   opacity: 0;
 }
 .br-graph-stage .react-flow__node:focus-visible .scope {
-  outline: 3px solid var(--cyan);
+  outline: 3px solid var(--wine);
   outline-offset: 3px;
 }
 .br-graph-bottom {
@@ -174,7 +175,7 @@
   overflow-wrap: anywhere;
 }
 .br-graph-help kbd {
-  border: 1px solid #3b4964;
+  border: 1px solid var(--edge);
   border-radius: 4px;
   padding: 2px 6px;
   color: var(--text);
@@ -237,3 +238,4 @@
     font-size: 12px;
   }
 }
+@media(max-width:800px){.br-graph-top button{min-height:44px}.br-zoom button{width:44px}}

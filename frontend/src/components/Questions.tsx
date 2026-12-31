@@ -13,7 +13,12 @@ function Question({ q }: { q: Ranked }) {
       className={'panel stack ' + (selected === q.id ? 'chosen' : '')}
     >
       <div className="row justify-between">
-        <span className="badge violet">
+        <span
+          className={
+            'badge ' +
+            (q.band === 'Critical' ? 'missing' : q.band === 'High priority' ? 'unclear' : 'accent')
+          }
+        >
           {q.band} · {q.score}/100
         </span>
         <span className="small muted">Unanswered</span>
@@ -82,12 +87,19 @@ export function Questions({ ranked, compact = false }: { ranked: Ranked[]; compa
         {!ranked.length && <p>No open questions.</p>}
         {compact ? (
           ranked.slice(0, 3).map((q) => (
-            <button
-              key={q.id}
-              className="justify-start text-left"
-              onClick={() => select(q.id, 'Questions')}
-            >
-              <span className="badge violet">{q.band}</span>
+            <button key={q.id} className="question-link" onClick={() => select(q.id, 'Questions')}>
+              <span
+                className={
+                  'badge ' +
+                  (q.band === 'Critical'
+                    ? 'missing'
+                    : q.band === 'High priority'
+                      ? 'unclear'
+                      : 'accent')
+                }
+              >
+                {q.band}
+              </span>
               {q.title}
             </button>
           ))

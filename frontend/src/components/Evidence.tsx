@@ -1,22 +1,65 @@
 import { useEffect, useRef, useState } from 'react'
-import { History, MessageSquareText, Quote, Send } from 'lucide-react'
+import {
+  History,
+  MessageSquareText,
+  Quote,
+  Reply,
+  Send,
+  X,
+  CheckCheck,
+  TriangleAlert,
+} from 'lucide-react'
 import { change, useWorkspace } from '../store/workspace'
 import { referenceText } from '../features/document'
-import { isItem, active, type SourceReference, type ChangeRecord } from '../services/contract'
+import { isItem, type DependencyNode, type ChangeRecord } from '../services/contract'
 import { Modal } from './common'
 
-function range(text: string, s: SourceReference) {
-  if (s.start !== undefined && s.end !== undefined && s.end > s.start && s.end <= text.length)
-    return [s.start, s.end]
-  const start = s.quote ? text.indexOf(s.quote) : -1
-  return start < 0 ? null : [start, start + s.quote!.length]
+import { range } from '../features/evidence'
+export function QuoteDetails({ item }: { item: DependencyNode }) {
+  const messages = useWorkspace((s) => s.messages)
+  if (isItem(item) && item.status === 'missing')
+    return <p>No supporting statement found in the request.</p>
+  if (!item.sources?.length) return <p>Source unavailable. Review with the client.</p>
+  return (
+    <>
+      {item.sources.map((s, i) => {
+        const text = messages.get(s.messageId) ?? ''
+        const hit = range(text, s)
+        return (
+          <div className="quote-detail" key={i}>
+            <small className={hit ? 'confirmed' : 'unclear'}>
+              {hit ? <CheckCheck size={16} /> : <TriangleAlert size={16} />}
+              {hit ? 'Exact match' : 'Unverified quote'} · {s.label}
+            </small>
+            {hit ? (
+              <q>{text.slice(hit[0], hit[1])}</q>
+            ) : (
+              <p>
+                {s.quote
+                  ? 'Could not match “' + s.quote + '” to this message.'
+                  : 'Check the original message.'}
+              </p>
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
 }
-function Message({ id, text }: { id: string; text: string }) {
+function Message({ id, text, onJump }: { id: string; text: string; onJump: () => void }) {
   const { data, selected, select } = useWorkspace()
   const spans = data!.nodes.flatMap(
     (n) =>
       n.sources?.flatMap((s) => {
-        if (!active(n) || !isItem(n) || s.messageId !== id) return []
+        if (
+          n.applicable === false ||
+          n.scenarioId ||
+          s.messageId !== id ||
+          (isItem(n)
+            ? n.status === 'missing'
+            : !['conflict', 'exclusion', 'unsupported'].includes(n.type))
+        )
+          return []
         const r = range(text, s)
         return r ? [{ from: r[0], to: r[1], node: n.id }] : []
       }) ?? [],
@@ -36,8 +79,10 @@ function Message({ id, text }: { id: string; text: string }) {
         return (
           <button
             key={to}
+            aria-pressed={!!current}
             className={'quote' + (current ? ' marked' : '')}
             onClick={() => {
+              onJump()
               select(target.node, 'Requirements')
             }}
           >
@@ -64,11 +109,12 @@ function Changes({ changes }: { changes: ChangeRecord[] }) {
     </div>
   )
 }
-export function Evidence() {
+export function Evidence({ onJump }: { onJump: () => void }) {
   const {
     messages,
     data,
     selected,
+    select,
     reply,
     respond,
     mode,
@@ -86,18 +132,33 @@ export function Evidence() {
   const scroll = useRef<HTMLDivElement>(null)
   const item = data!.nodes.find((n) => n.id === selected)
   useEffect(() => {
-    const el = scroll.current,
-      mark = el?.querySelector<HTMLElement>('.marked')
-    if (el && mark)
-      el.scrollTop +=
-        mark.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 3
+    const el = scroll.current
+    const mark = el?.querySelector<HTMLElement>('.marked')
+    if (!el || !mark) return
+    const reveal = () => {
+      if (!el.clientHeight) return
+      const viewport = el.getBoundingClientRect()
+      const quote = mark.getBoundingClientRect()
+      if (quote.top < viewport.top || quote.bottom > viewport.bottom) {
+        const context = Math.max(0, (viewport.height - quote.height) / 2)
+        el.scrollTop += quote.top - viewport.top - context
+      }
+      const panel = el.closest('aside')
+      if (panel && panel.scrollTop > 0) panel.scrollTop = 0
+    }
+    reveal()
+    // The message can be hidden while selecting a requirement on a narrow screen.
+    if (!window.ResizeObserver) return
+    const observer = new ResizeObserver(reveal)
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [selected, tab, messages])
   return (
     <aside className="stack">
       <section className="panel evidence">
         <div className="row justify-between mb-4">
           <h2 className="row">
-            <MessageSquareText className="violet" />
+            <MessageSquareText className="accent" />
             Client message
           </h2>
           <button className="quiet" onClick={() => setShow(true)}>
@@ -113,32 +174,30 @@ export function Evidence() {
                   {id.startsWith('manual-') ? 'Manual answer' : 'Client reply'}
                 </h3>
               )}
-              <Message id={id} text={text} />
+              <Message id={id} text={text} onJump={onJump} />
             </div>
           ))}
         </div>
-        <div aria-live="polite" className="selected-source">
-          <strong className="row mb-1">
-            <Quote />
-            Selected evidence
-          </strong>
-          {!item
-            ? 'Choose a requirement to see its source.'
-            : item.sources?.length
-              ? item.sources.map((s, i) => {
-                  const text = messages.get(s.messageId) ?? '',
-                    r = range(text, s)
-                  return (
-                    <div key={i}>
-                      {referenceText(r ? { ...s, quote: text.slice(r[0], r[1]) } : s)}
-                    </div>
-                  )
-                })
-              : 'Source unavailable'}
+        <div aria-live="polite" className="selected-source" key={selected}>
+          <div className="row justify-between">
+            <strong className="row">
+              <Quote />
+              Selected evidence
+            </strong>
+            {item && (
+              <button className="quiet" aria-label="Dismiss evidence" onClick={() => select()}>
+                <X />
+              </button>
+            )}
+          </div>
+          {item ? <QuoteDetails item={item} /> : <p>Choose a requirement to see its source.</p>}
         </div>
       </section>
-      <section className="panel stack">
-        <h2>Client reply</h2>
+      <section className="panel stack follow-up">
+        <h2 className="row">
+          <Reply className="accent" />
+          Client reply
+        </h2>
         {sample && (
           <div className="stack">
             <p className="small">Sample mode uses prewritten data. No AI processing.</p>
@@ -165,6 +224,10 @@ export function Evidence() {
           />
           {mode === 'live' ? (
             <>
+              <p className="small mt-2">
+                Automatic replies require a service with reply processing. You can also record
+                answers in Questions.
+              </p>
               <label className="flex gap-2 my-3 small">
                 <input
                   type="checkbox"
@@ -181,8 +244,7 @@ export function Evidence() {
             </>
           ) : (
             <p className="small mt-2">
-              Local notes only. Use the editor or record an answer in Questions. Free-text
-              interpretation requires a live analysis.
+              Local notes only. Use the editor or record an answer in Questions.
             </p>
           )}
         </details>
@@ -198,7 +260,9 @@ export function Evidence() {
         )}
         {summary && (
           <div role="status">
-            <strong>{summary.length} changes</strong>
+            <strong>
+              {summary.length} {summary.length === 1 ? 'change' : 'changes'}
+            </strong>
             <details>
               <summary>Review changes</summary>
               <Changes changes={summary} />

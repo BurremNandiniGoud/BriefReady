@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function sample(page: Page) {
-  await page.getByRole('button', { name: 'Restaurant website' }).click()
+  await page.getByRole('button', { name: 'Restaurant website', exact: true }).click()
   await expect(page.getByText('Sample mode', { exact: true })).toBeVisible()
 }
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -52,6 +52,48 @@ test('source, edit, checklist, client reply, history, undo and export', async ({
   await page.getByRole('dialog').getByText('Clear workspace', { exact: true }).click()
   await expect(page.getByLabel('Client request')).toHaveValue('')
 })
+test('mobile Request reveals a late quotation and keeps the current view readable', async ({
+  page,
+}) => {
+  const quote = 'Launch by Tuesday.'
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.route('**/analyse', (route) =>
+    route.fulfill({
+      json: {
+        id: 'training',
+        title: 'Staff training',
+        edges: [],
+        nodes: [
+          {
+            id: 'date',
+            type: 'decision',
+            status: 'confirmed',
+            title: 'Tuesday launch',
+            sources: [{ messageId: 'request', label: 'Original request', quote }],
+          },
+        ],
+      },
+    }),
+  )
+  await page.getByLabel('Client request').fill('Provide training materials. '.repeat(60) + quote)
+  await page.getByRole('checkbox').check()
+  await button(page, 'Generate my brief').click()
+  await button(page, 'Requirements').click()
+  await button(page, 'Tuesday launch confirmed').click()
+  const activeColor = await button(page, 'Requirements').evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  )
+  const request = button(page, 'Request')
+  await request.click()
+  await expect(page.locator('.desk-nav [aria-current]')).toHaveText('Request')
+  await expect(page.locator('.sources .marked')).toBeInViewport({ ratio: 0.99 })
+  await request.hover()
+  await expect(request).toHaveCSS('background-color', activeColor)
+  await page.setViewportSize({ width: 1152, height: 812 })
+  await expect(page.locator('.desk-nav [aria-current]')).toHaveText('Requirements')
+})
+
 test('question answer and removal from queue', async ({ page }) => {
   await sample(page)
   await button(page, 'Questions').click()
@@ -69,9 +111,9 @@ test('clipboard, consent, offline fallback and reset', async ({ page }) => {
   await page.evaluate(() => navigator.clipboard.writeText('<script>private</script>'))
   await button(page, 'Paste').click()
   await expect(page.getByLabel('Client request')).toHaveValue('<script>private</script>')
-  await expect(button(page, 'Analyse request')).toBeDisabled()
+  await expect(button(page, 'Generate my brief')).toBeDisabled()
   await page.getByRole('checkbox').check()
-  await button(page, 'Analyse request').click()
+  await button(page, 'Generate my brief').click()
   await expect(page.getByRole('alert')).toContainText('unavailable')
   await button(page, 'Edit manually').click()
   await expect(page.locator('.message')).toHaveText('<script>private</script>')
@@ -130,7 +172,7 @@ test('review sections, sample switch, client message templates and question clip
   await button(page, 'Apply sample reply').click()
   await expect(page.getByText('Conflicts')).toHaveCount(0)
 })
-for (const width of [320, 375, 390, 768, 1024, 1366, 1440, 1920]) {
+for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1366, 1440, 1920]) {
   test('responsive workflow ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width < 750 ? 844 : width === 1366 ? 768 : 960 })
     const errors: string[] = []
@@ -143,6 +185,18 @@ for (const width of [320, 375, 390, 768, 1024, 1366, 1440, 1920]) {
       const issues = await page.evaluate(() => {
         const bad: string[] = []
         if (document.body.scrollWidth > innerWidth) bad.push('body overflow')
+        for (const label of document.querySelectorAll<HTMLElement>(
+          '.question-link .badge, .section-heading',
+        )) {
+          if (
+            label.scrollHeight > label.clientHeight + 1 ||
+            label.scrollWidth > label.clientWidth + 1
+          ) {
+            bad.push('clipped ' + label.getAttribute('aria-label'))
+          }
+          if (label.matches('.badge') && label.clientHeight > 32)
+            bad.push('wrapped ' + label.textContent)
+        }
         const els = [
           ...document.querySelectorAll<HTMLElement>(
             'button, input, textarea, h1, h2, h3, select, .panel',

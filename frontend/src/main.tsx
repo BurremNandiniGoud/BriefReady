@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter'
 import './styles/base.css'
+import './styles/showcase.css'
+import './styles/request.css'
 import './styles/workspace.css'
 import App from './App'
 
