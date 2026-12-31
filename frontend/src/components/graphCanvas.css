@@ -1,0 +1,239 @@
+.br-graph-actions .br-open-graph {
+  background: #302550;
+  border-color: #6a559f;
+  color: #e1d6ff;
+}
+.br-graph-actions .br-open-graph:hover:enabled {
+  background: #443576;
+  border-color: var(--violet);
+}
+.br-graph-window {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  color: var(--text);
+  background: var(--field);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.br-graph-window[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.br-graph-window::backdrop {
+  background: var(--bg);
+}
+.br-graph-top,
+.br-graph-bottom {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px clamp(12px, 2vw, 32px);
+  background: #10192d;
+}
+.br-graph-top {
+  border-bottom: 1px solid var(--line);
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.br-graph-top button {
+  min-height: 38px;
+}
+.br-graph-top h2 {
+  border-left: 1px solid #34405a;
+  padding-left: 16px;
+  line-height: 1.5;
+}
+.br-graph-total,
+.br-graph-help {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.br-graph-top .br-return {
+  border-color: #6b55a7;
+  color: #e8deff;
+  background: #302550;
+}
+.br-graph-top .br-return:hover:enabled {
+  background: #443576;
+}
+.br-camera,
+.br-zoom,
+.br-graph-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.br-camera {
+  margin-left: auto;
+}
+.br-zoom {
+  gap: 0;
+  border: 1px solid #34405a;
+  border-radius: 8px;
+  background: #0c1426;
+}
+.br-zoom span {
+  width: 49px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.br-zoom button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  min-height: 36px;
+  width: 37px;
+}
+.br-graph-stage {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.br-graph-stage .canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.br-graph-stage .scope {
+  font-size: 14px;
+  padding: 10px 14px;
+  background: #15223b;
+  border-color: #435575;
+  box-shadow: 0 5px 16px #03081950;
+}
+.br-graph-stage .scope strong {
+  line-height: 1.3;
+  -webkit-line-clamp: 3;
+}
+.br-graph-stage .focus-node {
+  background: #103349;
+  border-color: #56e5f8;
+  box-shadow: 0 0 0 4px #5bdef316;
+}
+.br-graph-stage .related-node {
+  border-color: #9d87ff;
+}
+.br-graph-stage .scope:hover {
+  border-color: #af9bfb;
+}
+.br-graph-stage .scope > div:not(.react-flow__handle) {
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.br-graph-stage .scope > div:not(.react-flow__handle):before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.br-graph-stage .scope .deliverable,
+.br-graph-current .deliverable {
+  color: #c2aeff;
+}
+.br-graph-stage .scope .exclusion,
+.br-graph-current .exclusion {
+  color: #b2c3db;
+}
+.br-graph-stage .react-flow__handle {
+  opacity: 0;
+}
+.br-graph-stage .react-flow__node:focus-visible .scope {
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
+}
+.br-graph-bottom {
+  border-top: 1px solid var(--line);
+  min-height: 62px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.br-graph-current {
+  min-width: 0;
+  flex: 1;
+}
+.br-graph-current strong {
+  line-height: 1.5;
+  font-weight: 550;
+  overflow: auto;
+  max-height: 10vh;
+  overflow-wrap: anywhere;
+}
+.br-graph-help kbd {
+  border: 1px solid #3b4964;
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: var(--text);
+  font: inherit;
+}
+@media (max-width: 880px) {
+  .br-graph-total,
+  .br-graph-help {
+    display: none;
+  }
+  .br-graph-top,
+  .br-graph-bottom {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 665px) {
+  .br-graph-top h2,
+  .br-back-extra {
+    display: none;
+  }
+  .br-graph-top {
+    gap: 6px;
+    padding: 10px;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .br-camera {
+    gap: 6px;
+  }
+  .br-graph-top button {
+    padding-inline: 10px;
+  }
+  .br-graph-bottom {
+    min-height: 58px;
+    padding-block: 10px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .br-graph-current strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  .br-camera > button span {
+    display: none;
+  }
+  .br-graph-top {
+    padding-inline: 8px;
+  }
+  .br-zoom span {
+    width: 40px;
+  }
+}
+@media (max-height: 480px) {
+  .br-graph-top,
+  .br-graph-bottom {
+    padding-block: 5px;
+    min-height: 0;
+  }
+  .br-graph-current strong {
+    font-size: 12px;
+  }
+}

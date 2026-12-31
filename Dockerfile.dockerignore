@@ -1,0 +1,22 @@
+# Send only production source code and dependency lists to the builder.
+**
+!Dockerfile
+!serve_briefready.py
+!backend/
+!backend/requirements.txt
+!backend/main.py
+!backend/analysis.py
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/public/
+!frontend/public/**
+!frontend/src/
+!frontend/src/**
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

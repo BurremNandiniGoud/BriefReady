@@ -1,85 +1,13 @@
 import { useMemo, useState } from 'react'
-import {
-  Background,
-  Controls,
-  Handle,
-  MarkerType,
-  MiniMap,
-  Position,
-  ReactFlow,
-  type Node,
-  type NodeProps,
-} from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
+import { GraphCanvas, FullScreenGraph } from './GraphCanvas'
 import { List, Network, RotateCcw } from 'lucide-react'
 import { useWorkspace } from '../store/workspace'
-import { graphFor, type DirectedGraph } from '../algorithms/directedGraph'
+import { graphFor } from '../algorithms/directedGraph'
 import { preview } from '../algorithms/scenarioEngine'
 import { percent, readiness } from '../algorithms/readinessScore'
-import { label, type DependencyNode, type Scenario } from '../services/contract'
+import { label, type Scenario } from '../services/contract'
 import { textOf, referenceText } from '../features/document'
 
-type ScopeNode = Node<
-  { item: DependencyNode; title: string; focus: boolean; related: boolean },
-  'scope'
->
-function Scope({ data }: NodeProps<ScopeNode>) {
-  const status = label(data.item)
-  return (
-    <div
-      title={data.title}
-      className={'scope ' + (data.focus ? 'focus-node' : data.related ? 'related-node' : '')}
-    >
-      <Handle type="target" position={Position.Top} />
-      <div className={status.split(' ')[0]}>{status}</div>
-      <strong>{data.title}</strong>
-      <Handle type="source" position={Position.Bottom} />
-    </div>
-  )
-}
-const types = { scope: Scope }
-// Assign each node a layer after its last predecessor. Break cycles by seeding a remaining node.
-function layout(graph: DirectedGraph, ids: Set<string>) {
-  const out = new Map([...ids].map((id) => [id, [] as string[]]))
-  const count = new Map([...ids].map((id) => [id, 0]))
-  for (const e of graph.edges()) {
-    if (ids.has(e.from) && ids.has(e.to)) {
-      out.get(e.from)!.push(e.to)
-      count.set(e.to, count.get(e.to)! + 1)
-    }
-  }
-  const queue = [...ids].filter((id) => !count.get(id))
-  const level = new Map<string, number>(),
-    seen = new Set<string>(),
-    layers: string[][] = []
-  function visitLayerQueue() {
-    for (let i = 0; i < queue.length; i++) {
-      const current = queue[i]
-      if (seen.has(current)) continue
-      seen.add(current)
-      const depth = level.get(current) ?? 0
-      ;(layers[depth] ??= []).push(current)
-      for (const next of out.get(current)!) {
-        if (seen.has(next)) continue
-        level.set(next, Math.max(depth + 1, level.get(next) ?? 0))
-        count.set(next, count.get(next)! - 1)
-        if (!count.get(next)) queue.push(next)
-      }
-    }
-    queue.length = 0
-  }
-  visitLayerQueue()
-  for (const seed of ids) {
-    if (seen.has(seed)) continue
-    queue.push(seed)
-    visitLayerQueue()
-  }
-  const positions = new Map<string, { x: number; y: number }>()
-  layers.forEach((row, y) =>
-    row.forEach((id, x) => positions.set(id, { x: (x - row.length / 2) * 208, y: y * 146 })),
-  )
-  return positions
-}
 function Scenarios({
   options,
   choice,
@@ -154,8 +82,6 @@ export default function Graph() {
   const focus =
     graph.nodes.get(selected ?? '') ?? graph.nodes.get(options[0]?.decisionId ?? '') ?? all[0]
   if (!focus) return <div className="panel">No dependency nodes to show.</div>
-  const downstream = new Set(graph.bfs(focus.id))
-  const upstream = new Set(graph.bfs(focus.id, true))
   const visible = all.filter(
     (n) =>
       !choice ||
@@ -171,47 +97,6 @@ export default function Graph() {
       .map((e) => e.to),
   ])
   const ids = new Set(visible.filter((n) => whole || connected.has(n.id)).map((n) => n.id))
-  const positions = layout(graph, ids)
-  const nodes: ScopeNode[] = [...ids].map((id) => {
-    const item = graph.nodes.get(id)!,
-      title = textOf(item, edits)
-    return {
-      id,
-      type: 'scope',
-      width: 184,
-      height: 86,
-      ariaLabel: label(item) + ' ' + title,
-      position: positions.get(id)!,
-      data: {
-        item,
-        title,
-        focus: focus.id === id,
-        related: upstream.has(id) || downstream.has(id),
-      },
-    }
-  })
-  const edges = graph
-    .edges()
-    .filter((e) => ids.has(e.from) && ids.has(e.to))
-    .map((e) => {
-      const color = e.hypothetical
-        ? '#b598ff'
-        : downstream.has(e.to) || upstream.has(e.from)
-          ? '#49ddef'
-          : '#7181a9'
-      return {
-        id: JSON.stringify([e.from, e.to]),
-        source: e.from,
-        target: e.to,
-        type: 'smoothstep',
-        style: {
-          stroke: color,
-          strokeWidth: 2,
-          strokeDasharray: e.hypothetical ? '6 5' : undefined,
-        },
-        markerEnd: { type: MarkerType.ArrowClosed, color },
-      }
-    })
   const links = (keys: string[]) =>
     keys
       .filter((k) => visibleIds.has(k))
@@ -226,10 +111,13 @@ export default function Graph() {
       <section className="panel stack">
         <div className="row justify-between">
           <h2>Dependency graph</h2>
-          <button onClick={() => setList(!list)}>
-            {list ? <Network /> : <List />}
-            {list ? 'Show graph' : 'List view'}
-          </button>
+          <div className="row br-graph-actions">
+            <button onClick={() => setList(!list)}>
+              {list ? <Network /> : <List />}
+              {list ? 'Show graph' : 'List view'}
+            </button>
+            <FullScreenGraph graph={graph} ids={visibleIds} initialId={focus.id} />
+          </div>
         </div>
         <div className="row">
           <select
@@ -270,34 +158,7 @@ export default function Graph() {
           </div>
         ) : (
           <>
-            <div className="canvas">
-              <ReactFlow
-                key={JSON.stringify([...ids])}
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={types}
-                fitView
-                fitViewOptions={{ padding: 0.12, maxZoom: 1.15 }}
-                minZoom={0.08}
-                maxZoom={2.5}
-                colorMode="dark"
-                nodesDraggable={false}
-                nodesConnectable={false}
-                deleteKeyCode={null}
-                onNodeClick={(_, node) => select(node.id)}
-              >
-                <Background gap={18} color="#384466" />
-                <Controls showInteractive={false} />
-                <MiniMap
-                  pannable
-                  zoomable
-                  bgColor="#131d34"
-                  maskColor="#485b8666"
-                  nodeColor={(n) => (n.id === focus.id ? '#57dcef' : '#9384d9')}
-                  style={{ width: 105, height: 68 }}
-                />
-              </ReactFlow>
-            </div>
+            <GraphCanvas graph={graph} ids={ids} focusId={focus.id} select={select} />
             <div className="row small muted">
               <span className="cyan">⟶ Dependency</span>
               <span className="violet">⇢ Possible scope</span>
