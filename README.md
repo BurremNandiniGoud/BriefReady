@@ -10,7 +10,7 @@
 
 <br />
 
-[![BriefReady links client source quotes directly to confirmed requirements and open architectural questions.](frontend/public/proof-desk.jpg)](https://briefready-etc7.onrender.com/)
+<a href="https://briefready-etc7.onrender.com/"> <img src="frontend/public/briefready-hero.png" alt="BriefReady — Turn vague requests into clear briefs" width="100%" style="border-radius: 10px;" /> </a>
 
 </div>
 
