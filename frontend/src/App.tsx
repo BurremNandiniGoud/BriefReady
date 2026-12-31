@@ -5,6 +5,8 @@ import {
   Copy,
   FilePenLine,
   GitFork,
+  House,
+  ArrowRight,
   LayoutGrid,
   ListChecks,
   MessageCircleQuestion,
@@ -12,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Modal, Toast, copy } from './components/common'
+import './styles/home.css'
 import { RequestForm, SampleOptions } from './components/RequestForm'
 import { useWorkspace, tabs, change } from './store/workspace'
 import type { Sample } from './fixtures'
@@ -24,11 +27,24 @@ import { rank } from './algorithms/questionRanking'
 const Graph = lazy(() => import('./components/Graph'))
 const icons = [LayoutGrid, ListChecks, GitFork, MessageCircleQuestion, FilePenLine]
 
+type StartMode = 'analyse' | 'manual'
+type Destination = 'new' | 'clear' | StartMode | Sample
+
+function focusPage() {
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0)
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+  })
+}
+
 export default function App() {
   const {
     data,
     request,
     load,
+    busy,
+    analyse,
+    manual,
     clear,
     edits,
     manualIds,
@@ -39,13 +55,23 @@ export default function App() {
     reply,
     answers,
   } = useWorkspace()
-  const [modal, setModal] = useState<'samples' | 'new' | 'clear' | Sample>()
+  const [modal, setModal] = useState<'samples' | Destination>()
+  // Keep one brief and one request form, in memory only. Switching views never sends text.
+  const [otherView, setOtherView] = useState<ReturnType<typeof useWorkspace.getState>>()
+  const paused = !data && otherView?.data ? otherView : undefined
+  const pausedTitle = (paused?.edits.title ?? paused?.data?.title) || 'Untitled brief'
+  const brand = (
+    <>
+      <img src="/logo.svg" alt="" />
+      <span>BriefReady</span>
+    </>
+  )
   const doc = useMemo(
     () => (data ? documentFor(data, edits, manualIds) : null),
     [data, edits, manualIds],
   )
   const ranked = useMemo(() => (data ? rank(data) : []), [data])
-  const dirty = !!request || !!data
+  const dirty = !!request || !!data || !!paused
   const unsaved =
     history.length > 0 ||
     !!reply ||
@@ -65,26 +91,71 @@ export default function App() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  function replace(next: 'clear' | 'new' | Sample) {
-    setModal(undefined)
-    if (typeof next === 'string') clear()
-    else load(next)
-    window.scrollTo(0, 0)
-    if (next === 'new') requestAnimationFrame(() => document.getElementById('client')?.focus())
+  function switchView() {
+    const current = useWorkspace.getState()
+    if (current.busy) return
+    // Do not transfer consent between a fresh request and a follow-up.
+    setOtherView({ ...current, consent: false })
+    if (otherView) change(otherView, true)
+    else clear()
+    focusPage()
   }
-  const choose = (sample: Sample) => (dirty ? setModal(sample) : replace(sample))
+  async function replace(next: Destination) {
+    setModal(undefined)
+    if (next === 'analyse') {
+      await analyse()
+      // A failed analysis leaves both the typed request and the paused brief intact.
+      if (!useWorkspace.getState().data) return
+    } else if (next === 'manual') manual()
+    else if (typeof next === 'string') clear()
+    else load(next)
+    setOtherView((v) => (v === otherView ? undefined : v))
+    if (next === 'new') {
+      window.scrollTo(0, 0)
+      requestAnimationFrame(() => document.getElementById('client')?.focus())
+    } else focusPage()
+  }
+  const start = (mode: StartMode) => (paused ? setModal(mode) : void replace(mode))
+  const choose = (sample: Sample) => (dirty ? setModal(sample) : void replace(sample))
+  const replacing = modal === 'analyse' || modal === 'manual'
   return (
     <>
-      <header>
+      <header className={data ? 'brief-header' : undefined}>
         <div className="bar">
-          <div className="brand">
-            <img src="/logo.svg" alt="" />
-            BriefReady
-          </div>
+          {data ? (
+            <button
+              type="button"
+              className="brand"
+              disabled={busy}
+              onClick={switchView}
+              aria-label="BriefReady home"
+              title="Back to home"
+            >
+              {brand}
+            </button>
+          ) : (
+            <div className="brand">{brand}</div>
+          )}
           <div className="current">
-            <span className="truncate">{doc?.title || 'Untitled brief'}</span>
+            <span className="truncate">{paused ? 'Home' : doc?.title || 'Untitled brief'}</span>
           </div>
           <div className="header-actions">
+            {data && (
+              <button
+                type="button"
+                className="back-home"
+                disabled={busy}
+                onClick={switchView}
+                title={
+                  busy
+                    ? 'Please wait for the review to finish'
+                    : 'Return home and keep this brief in this tab'
+                }
+              >
+                <House aria-hidden="true" />
+                <span>Home</span>
+              </button>
+            )}
             <button
               title="New brief"
               aria-label="New brief"
@@ -132,7 +203,7 @@ export default function App() {
         <main className="workspace" key={original?.id}>
           <div className="row justify-between mb-5">
             <div className="row">
-              <h1>{doc.title || 'Untitled brief'}</h1>
+              <h1 tabIndex={-1}>{doc.title || 'Untitled brief'}</h1>
               <span className="badge violet">
                 {mode === 'sample'
                   ? 'Sample mode'
@@ -183,7 +254,22 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <RequestForm choose={choose} />
+        <RequestForm choose={choose} start={start}>
+          {paused && (
+            <section className="resume-panel" aria-label="Current brief">
+              <div className="resume-info">
+                <FilePenLine aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 className="truncate">{pausedTitle}</h2>
+                  <p>Kept in this tab until you refresh or replace it.</p>
+                </div>
+              </div>
+              <button type="button" disabled={busy} onClick={switchView}>
+                Resume brief <ArrowRight aria-hidden="true" />
+              </button>
+            </section>
+          )}
+        </RequestForm>
       )}
       {modal === 'samples' ? (
         <Modal title="Try a sample request" close={() => setModal(undefined)}>
@@ -194,26 +280,42 @@ export default function App() {
         modal && (
           <Modal
             title={
-              modal === 'clear'
-                ? 'Clear workspace?'
-                : modal === 'new'
-                  ? 'Start a new brief?'
-                  : 'Open sample instead?'
+              replacing
+                ? 'Replace current brief?'
+                : modal === 'clear'
+                  ? 'Clear workspace?'
+                  : modal === 'new'
+                    ? 'Start a new brief?'
+                    : 'Open sample instead?'
             }
             close={() => setModal(undefined)}
           >
             <p>
-              The current message, replies and edits will be lost. Copy your brief first if you need
-              a record.
+              {replacing ? (
+                <>
+                  This will replace <strong>{pausedTitle}</strong> and its edits
+                  {modal === 'analyse' ? ' after a successful analysis' : ''}. Cancel and resume the
+                  brief to copy it first.
+                </>
+              ) : (
+                <>
+                  The current request and any draft, replies and edits will be lost. Copy your brief
+                  first if you need a record.
+                </>
+              )}
             </p>
             <div className="row justify-end mt-6">
               <button onClick={() => setModal(undefined)}>Cancel</button>
               <button className="primary" onClick={() => replace(modal)}>
-                {modal === 'clear'
-                  ? 'Clear workspace'
-                  : modal === 'new'
-                    ? 'Start new brief'
-                    : 'Open sample'}
+                {modal === 'analyse'
+                  ? 'Analyse and replace'
+                  : modal === 'manual'
+                    ? 'Start manual brief'
+                    : modal === 'clear'
+                      ? 'Clear workspace'
+                      : modal === 'new'
+                        ? 'Start new brief'
+                        : 'Open sample'}
               </button>
             </div>
           </Modal>

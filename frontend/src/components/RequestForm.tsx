@@ -9,7 +9,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { samples, type Sample } from '../fixtures'
 import { useWorkspace } from '../store/workspace'
 import { notify, paste } from './common'
@@ -33,8 +33,16 @@ export function SampleOptions({ choose }: { choose: (s: Sample) => void }) {
   )
 }
 
-export function RequestForm({ choose }: { choose: (s: Sample) => void }) {
-  const { request, consent, busy, error, analyse, manual } = useWorkspace()
+export function RequestForm({
+  choose,
+  start,
+  children,
+}: {
+  choose: (s: Sample) => void
+  start: (mode: 'analyse' | 'manual') => void
+  children?: ReactNode
+}) {
+  const { request, consent, busy, error } = useWorkspace()
   const field = useRef<HTMLTextAreaElement>(null)
   const update = (request: string) => useWorkspace.setState({ request, error: '' })
   async function readClipboard() {
@@ -48,18 +56,19 @@ export function RequestForm({ choose }: { choose: (s: Sample) => void }) {
   return (
     <main className="entry">
       <div className="intro">
-        <h1>Turn a client message into a clear project brief.</h1>
+        <h1 tabIndex={-1}>Turn a client message into a clear project brief.</h1>
         <p>
           Identify confirmed requirements, uncover uncertainties and ask the right questions before
           you start.
         </p>
         <img src="/workflow.svg" alt="" />
       </div>
+      {children}
       <form
         className="composer"
         onSubmit={(e) => {
           e.preventDefault()
-          void analyse()
+          start('analyse')
         }}
       >
         <div className="row justify-between">
@@ -131,7 +140,7 @@ export function RequestForm({ choose }: { choose: (s: Sample) => void }) {
             <small className="muted">
               The draft stays in this tab. Remove personal details before sending.
             </small>
-            <button type="button" className="quiet" onClick={manual}>
+            <button type="button" className="quiet" onClick={() => start('manual')}>
               Edit manually without AI
             </button>
           </div>
@@ -139,7 +148,7 @@ export function RequestForm({ choose }: { choose: (s: Sample) => void }) {
         {error && (
           <div role="alert" className="alert row justify-between mt-4">
             <span>{error}</span>
-            <button type="button" onClick={manual}>
+            <button type="button" onClick={() => start('manual')}>
               Edit manually
             </button>
           </div>
