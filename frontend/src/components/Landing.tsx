@@ -50,25 +50,36 @@ function jump(e: MouseEvent<HTMLAnchorElement>) {
   e.preventDefault()
   goTo(e.currentTarget.hash.slice(1))
 }
-function Brand() {
+function Brand({ caption = false }: { caption?: boolean }) {
   return (
-    <a href="#top" onClick={jump} className="brand">
-      <img width="37" height="37" src="/logo.svg" alt="" />
-      BriefReady
+    <a href="#top" onClick={jump} className="brand" aria-label="BriefReady">
+      <img width="37" height="37" src={caption ? '/logo.svg#header' : '/logo.svg'} alt="" />
+      <span>
+        BriefReady
+        {caption && <small>Team Sigma // CodePulse Hackathon</small>}
+      </span>
     </a>
   )
 }
 
-type HeaderProps = { dirty: boolean; onNew: () => void; onClear: () => void; onSamples: () => void }
-export function SiteHeader({ dirty, onNew, onClear, onSamples }: HeaderProps) {
+type HeaderProps = {
+  dirty: boolean
+  onNew: () => void
+  onClear: () => void
+  onSamples: () => void
+  onSandbox: () => void
+}
+export function SiteHeader({ dirty, onNew, onClear, onSamples, onSandbox }: HeaderProps) {
   const [menu, setMenu] = useState(false)
   const [active, setActive] = useState('')
   useEffect(() => {
     const update = () => {
+      const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1
       const sections = links.filter(([id]) => {
         const el = document.getElementById(id)
         if (!el) return false
         const { top, bottom } = el.getBoundingClientRect()
+        if (atBottom) return id === 'faq' && top < innerHeight
         return top <= innerHeight * 0.35 && bottom > innerHeight * 0.35
       })
       setActive(sections[0]?.[0] ?? '')
@@ -99,15 +110,17 @@ export function SiteHeader({ dirty, onNew, onClear, onSamples }: HeaderProps) {
   return (
     <header className="site-header">
       <div className="wrap site-bar">
-        <button className="new-brief" onClick={onNew}>
-          New brief <ArrowUpRight />
-        </button>
-        <Brand />
-        <nav aria-label="Main">{nav}</nav>
-        <div className="sample-menu">
+        {/* Keep New brief first in the keyboard sequence. */}
+        <div className="site-actions">
+          <button className="new-brief" onClick={onNew}>
+            New brief <ArrowUpRight />
+          </button>
+          <button className="open-sandbox" onClick={onSandbox}>
+            Open Sandbox <ArrowUpRight />
+          </button>
           {dirty && (
             <button
-              className="quiet"
+              className="quiet clear-workspace"
               title="Clear workspace"
               aria-label="Clear workspace"
               onClick={onClear}
@@ -115,10 +128,14 @@ export function SiteHeader({ dirty, onNew, onClear, onSamples }: HeaderProps) {
               <Trash2 />
             </button>
           )}
-          <button className="quiet" aria-haspopup="dialog" onClick={onSamples}>
+        </div>
+        <Brand caption />
+        <nav aria-label="Main">
+          {nav}
+          <button className="quiet sample-picker" aria-haspopup="dialog" onClick={onSamples}>
             Sample request <ChevronDown size={15} />
           </button>
-        </div>
+        </nav>
         <button
           className="quiet site-toggle"
           aria-label="Open navigation"
@@ -131,6 +148,15 @@ export function SiteHeader({ dirty, onNew, onClear, onSamples }: HeaderProps) {
       {menu && (
         <Modal title="Navigation" className="drawer" close={() => setMenu(false)}>
           <nav aria-label="Mobile">{nav}</nav>
+          <button
+            className="open-sandbox"
+            onClick={() => {
+              setMenu(false)
+              onSandbox()
+            }}
+          >
+            Open Sandbox <ArrowUpRight />
+          </button>
           <button
             onClick={() => {
               setMenu(false)

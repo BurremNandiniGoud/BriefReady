@@ -10,20 +10,28 @@ test('the interactive example traces scope and uses the real reply without proce
   await page.goto('/')
   const example = page.locator('#how-it-works')
   const proof = page.locator('#example-review')
+  await expect(proof.locator('.source-active')).toHaveText('online table booking')
+  await expect(proof.getByRole('status')).toContainText(
+    'Booking method is undefined—could be a request form or live table availability.',
+  )
   await page.getByRole('button', { name: 'Trace a requirement' }).click()
   await expect(proof.locator('.source-active')).toHaveText("I'll send the photos by 10 January.")
   await expect(proof.locator('.result-active')).toContainText(
     'Client supplies photos by 10 January',
   )
-  await expect(proof.getByRole('status')).toContainText('The launch date is still unknown.')
+  await expect(proof.getByRole('status')).toContainText(
+    '10 January is the photo deadline. The launch date remains unspecified.',
+  )
   await expect(proof.locator('.thread path')).toHaveAttribute('d', /^M .+ Q /)
   await proof.getByText('Please launch ASAP.', { exact: true }).click()
   await expect(proof.locator('.result-active')).toHaveText('What is the exact launch date?')
   await proof.getByText('Who confirms each booking?').click()
   await expect(proof.locator('.source-active')).toHaveText('online table booking')
+  await expect(proof.getByRole('status')).toContainText('whether staff or the website')
   await proof.getByText('Who provides the website text?').click()
   await expect(proof.locator('.source-active,.thread')).toHaveCount(0)
   await expect(proof.getByRole('status')).toContainText('No supporting statement found')
+  await expect(proof.locator('.annotation')).toHaveCSS('border-style', 'dashed')
   await page.getByRole('navigation', { name: 'Main' }).getByText('How it works').click()
   await expect(example).toBeInViewport()
   await expect(example).toContainText('Who should confirm bookings')
@@ -47,6 +55,59 @@ test('the interactive example traces scope and uses the real reply without proce
   await expect(page.getByLabel('Client request')).toBeInViewport()
   await expect(page.getByLabel('Client request')).toHaveValue('')
   expect(calls).toBe(0)
+})
+
+test('the source trace stays aligned across the inline and floating layouts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const desk = page.locator('#example-review')
+  await desk.getByText('Client supplies photos by 10 January').press('Enter')
+  for (const width of [1440, 1024, 1023, 320, 1366]) {
+    await page.setViewportSize({ width, height: 768 })
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
+    if (width < 1024) {
+      await expect(desk.locator('.thread')).toBeHidden()
+      await expect(desk.locator('.result-active + .annotation')).toHaveCSS('position', 'static')
+      continue
+    }
+    await expect(page.locator('.review-action small')).toBeInViewport({ ratio: 1 })
+    await expect(desk.locator('.annotation')).toHaveCSS('position', 'absolute')
+    await expect
+      .poll(() =>
+        desk.evaluate((el) => {
+          const path = el.querySelector<SVGPathElement>('.thread path')!
+          const svg = path.ownerSVGElement!.getBoundingClientRect()
+          const source = el.querySelector('.source-active span')!.getBoundingClientRect()
+          const row = el.querySelector('.result-active')!.getBoundingClientRect()
+          const start = path.getPointAtLength(0)
+          const end = path.getPointAtLength(path.getTotalLength())
+          return Math.max(
+            Math.abs(svg.left + start.x - source.right - 11),
+            Math.abs(svg.top + start.y - source.top - source.height / 2),
+            Math.abs(svg.left + end.x - row.right),
+            Math.abs(svg.top + end.y - row.top - row.height / 2),
+          )
+        }),
+      )
+      .toBeLessThan(2)
+  }
+})
+
+test('Open Sandbox opens the local restaurant sample and respects draft protection', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const sandbox = page.getByRole('button', { name: 'Open Sandbox' })
+  await sandbox.click()
+  await expect(page.getByRole('heading', { name: 'Restaurant website' })).toBeVisible()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
+  await page.getByLabel('Client request').fill('Keep this request')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await sandbox.click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByLabel('Client request')).toHaveValue('Keep this request')
+  await expect(page.getByRole('button', { name: 'Resume brief' })).toBeVisible()
 })
 
 test('the mobile menu supports keyboard dismissal and reduced-motion navigation', async ({

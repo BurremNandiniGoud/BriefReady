@@ -21,7 +21,7 @@ import { Landing, SiteHeader, goTo, NotFound } from './components/Landing'
 import './styles/home.css'
 import { RequestForm, SampleOptions } from './components/RequestForm'
 import { useWorkspace, tabs, change } from './store/workspace'
-import type { Sample } from './fixtures'
+import { samples, type Sample } from './fixtures'
 import { documentFor, exportBrief } from './features/document'
 import { useReview } from './features/evidence'
 import { Evidence } from './components/Evidence'
@@ -161,6 +161,7 @@ export default function App() {
           onClear={() => setModal('clear')}
           onNew={() => (dirty ? setModal('new') : goTo('start'))}
           onSamples={() => setModal('samples')}
+          onSandbox={() => choose(samples[0])}
         />
       ) : (
         <header className="brief-header">

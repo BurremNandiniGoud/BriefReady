@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<path fill="#e6f56b" d="M4 6a3 3 0 0 1 3-3h18l11 11v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/>
+<style>#header:target { fill: #e8f472 }</style>
+<path id="header" fill="#e6f56b" d="M4 6a3 3 0 0 1 3-3h18l11 11v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/>
 <path fill="#4b1027" d="M24 3v9a3 3 0 0 0 3 3h9zM9 10h5v5l-3 4H9l2-4H9zm7 0h5v5l-3 4h-2l2-4h-2z"/>
 <path d="m14 26 4.7 4.5L30 19" fill="none" stroke="#4b1027" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
